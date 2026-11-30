@@ -1,0 +1,64 @@
+# Real Windows checks on a GitHub-hosted runner: the Pester tests under Windows PowerShell 5.1 and PowerShell 7,
+# then the same tests plus tests/RealTools.Tests.ps1 against an installed usbipd-win and usbip-win2, and the
+# installers (install twice, uninstall). No USB device and no second machine: it proves commands and parsing.
+# Started by hand (Actions, Run workflow) or by pushing a branch named win/...: it is not part of the pull request
+# checks yet. It has not had a green run so far; treat its first results as a test of the tests as well.
+name: Windows
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['win/**']
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    env:
+      GH_TOKEN: ${{ github.token }}
+      USBIPD_WIN_VERSION: 5.3.0
+      USBIP_WIN2_VERSION: 0.9.8.1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tests, Windows PowerShell 5.1
+        shell: powershell
+        run: .\scripts\test.ps1
+      - name: Tests, PowerShell 7
+        shell: pwsh
+        run: .\scripts\test.ps1
+      - name: Install usbipd-win
+        shell: pwsh
+        run: |
+          gh release download "v$env:USBIPD_WIN_VERSION" -R dorssel/usbipd-win -p "usbipd-win_${env:USBIPD_WIN_VERSION}_x64.msi" -D $env:RUNNER_TEMP
+          $p = Start-Process msiexec.exe -ArgumentList '/i', "`"$env:RUNNER_TEMP\usbipd-win_${env:USBIPD_WIN_VERSION}_x64.msi`"", '/qn', '/norestart' -Wait -PassThru
+          "msiexec exit $($p.ExitCode)"
+          "C:\Program Files\usbipd-win" | Out-File -FilePath $env:GITHUB_PATH -Append
+      - name: Install usbip-win2
+        shell: pwsh
+        timeout-minutes: 8
+        continue-on-error: true
+        run: |
+          gh release download "v.$env:USBIP_WIN2_VERSION" -R vadimgrn/usbip-win2 -p "USBip-${env:USBIP_WIN2_VERSION}-x64.exe" -D $env:RUNNER_TEMP
+          $p = Start-Process "$env:RUNNER_TEMP\USBip-${env:USBIP_WIN2_VERSION}-x64.exe" -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=$env:RUNNER_TEMP\usbip-setup.log" -Wait -PassThru
+          "setup exit $($p.ExitCode)"
+          Get-Content "$env:RUNNER_TEMP\usbip-setup.log" -Tail 30
+          Test-Path 'C:\Program Files\USBip\usbip.exe'
+      - name: What got installed
+        shell: pwsh
+        run: |
+          Get-Command usbipd -ErrorAction SilentlyContinue | Format-List Source, Version
+          usbipd --version
+          usbipd state
+          if (Test-Path 'C:\Program Files\USBip\usbip.exe') { & 'C:\Program Files\USBip\usbip.exe' --version; & 'C:\Program Files\USBip\usbip.exe' port; "usbip port exit $LASTEXITCODE" } else { 'usbip-win2 is NOT installed: its tests will be skipped' }
+      - name: Tests against the real tools, Windows PowerShell 5.1
+        shell: powershell
+        env:
+          S1_REAL_TOOLS: 1
+        run: .\scripts\test.ps1
+      - name: Installers (install twice, then uninstall)
+        shell: powershell
+        run: .\tests\windows\installer-smoke.ps1

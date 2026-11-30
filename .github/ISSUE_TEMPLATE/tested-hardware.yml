@@ -1,0 +1,61 @@
+name: Tested hardware report
+description: Tell us what you tried and how it went, also when it failed.
+title: "Tested: <scanner or device> on <network>"
+labels: [tested-hardware]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. Every report helps, failures too. The test steps are in docs/test-plan.md.
+  - type: input
+    id: device
+    attributes:
+      label: USB device
+      description: Scanner or webcam model, and its VID:PID.
+      placeholder: Bambu Lab S1 (xxxx:xxxx), or Logitech C920 webcam (046d:082d)
+    validations:
+      required: true
+  - type: input
+    id: software
+    attributes:
+      label: Scanner software and version
+  - type: textarea
+    id: machines
+    attributes:
+      label: Machines
+      description: Home PC (Windows version, usbip-win2 version) and laptop (Windows or Linux, usbipd-win version).
+    validations:
+      required: true
+  - type: dropdown
+    id: network
+    attributes:
+      label: Network
+      options:
+        - Same LAN
+        - Different networks, Tailscale direct
+        - Different networks, Tailscale relayed (DERP)
+        - Phone hotspot
+    validations:
+      required: true
+  - type: textarea
+    id: numbers
+    attributes:
+      label: Hotspot test result
+      description: The verdict, p95 latency and drop rate from Test-S1Link.ps1 or s1link-hotspot-test.sh.
+      render: text
+  - type: dropdown
+    id: result
+    attributes:
+      label: Result
+      options:
+        - Works, scans complete
+        - Works with problems
+        - Device attaches, software fails
+        - Does not attach
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes and logs
+      description: What went well, what did not, scan times compared to a local USB connection. Remove secrets from logs.

@@ -1,0 +1,35 @@
+{
+  "laptop": {
+    "summary": "attached, scanner seen, 1 ms",
+    "tooltip": "S1 link: attached, scanner seen, 1 ms",
+    "color": "green"
+  },
+  "home": {
+    "summary": "attached, scanner seen",
+    "tooltip": "S1 link: attached, scanner seen",
+    "color": "green"
+  },
+  "homeText": "role: Home\nupdated: 2026-11-30T17:33:48.5238306Z\nlistening: True\nlistenUrl: http://100.64.0.1:47321/\nattached: True\nbusId: 2-1\nremoteHost: 100.64.0.9\nscannerSeen: True\nappRunning: True\nsunshineRunning: True\nlastSeen: 11/30/2026 17:33:48\nlastError: -",
+  "states": [
+    {
+      "summary": "not running",
+      "tooltip": "S1 link: not running",
+      "color": "grey"
+    },
+    {
+      "summary": "not attached, 25 ms",
+      "tooltip": "S1 link: not attached, 25 ms",
+      "color": "yellow"
+    },
+    {
+      "summary": "attached, scanner seen, 1 ms",
+      "tooltip": "S1 link: attached, scanner seen, 1 ms",
+      "color": "green"
+    },
+    {
+      "summary": "home PC unreachable",
+      "tooltip": "S1 link: home PC unreachable",
+      "color": "red"
+    }
+  ]
+}

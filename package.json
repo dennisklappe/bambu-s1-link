@@ -1,0 +1,11 @@
+{
+  "name": "bambu-s1-link",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Use a USB 3D scanner on a laptop with the scanner software on a Windows PC elsewhere (USB/IP over Tailscale, Sunshine and Moonlight).",
+  "license": "MIT",
+  "scripts": {
+    "typecheck": "bash scripts/lint.sh",
+    "test": "bash scripts/test.sh"
+  }
+}

@@ -1,0 +1,93 @@
+# CI: lint and tests (the commands in .ci-local) on pull requests, on pushes to main and on `train/**` branches.
+# Runner: the repository variable RUNNER when it is set, else a GitHub-hosted ubuntu-latest runner. A public repo
+# must not set RUNNER to a self-hosted runner: pull requests from forks would run on it.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, 'train/**']
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  gate:
+    # Push runs only: skip tests for a tree that was already tested green, skip everything when a newer push
+    # is already queued. Fails open.
+    if: github.event_name == 'push'
+    runs-on: ${{ vars.RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 3
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      tests: ${{ steps.gate.outputs.tests }}
+      deploy: ${{ steps.gate.outputs.deploy }}
+    steps:
+      - id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WORKFLOW_REF: ${{ github.workflow_ref }}
+        run: |
+          set -uo pipefail
+          tests=run; deploy=run
+          wf=${WORKFLOW_REF#*/.github/workflows/}; wf=${wf%%@*}
+          api="repos/$GITHUB_REPOSITORY"
+          newer=$(gh api "$api/actions/workflows/$wf/runs?branch=$GITHUB_REF_NAME&event=push&per_page=10" \
+            --jq "[.workflow_runs[] | select(.run_number > $GITHUB_RUN_NUMBER and .head_sha != \"$GITHUB_SHA\")][0].html_url // empty" 2>/dev/null || true)
+          if [ -n "$newer" ]; then
+            echo "Superseded by $newer: that run tests and deploys the newer commit."
+            tests=skip; deploy=skip
+          else
+            tree=$(gh api "$api/git/commits/$GITHUB_SHA" --jq .tree.sha 2>/dev/null || true)
+            if [ -n "$tree" ]; then
+              green=$(gh api "$api/actions/workflows/$wf/runs?status=success&per_page=60" \
+                --jq "[.workflow_runs[] | select(.head_commit.tree_id == \"$tree\" and .id != $GITHUB_RUN_ID)][0].html_url // empty" 2>/dev/null || true)
+              if [ -n "$green" ]; then
+                echo "Tree $tree was already tested green in $green: tests skipped, deploy runs."
+                tests=skip
+              fi
+            fi
+          fi
+          echo "tests=$tests" >> "$GITHUB_OUTPUT"
+          echo "deploy=$deploy" >> "$GITHUB_OUTPUT"
+          echo "gate: tests=$tests deploy=$deploy" >> "$GITHUB_STEP_SUMMARY"
+
+  test:
+    needs: gate
+    # gate is skipped on pull requests and fails open: only an explicit "skip" skips the tests
+    if: ${{ !cancelled() && needs.gate.outputs.tests != 'skip' }}
+    runs-on: ${{ vars.RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install
+        if: hashFiles('package.json') != ''
+        run: npm ci
+      - name: Checks (the commands of .ci-local)
+        if: hashFiles('.ci-local') != '' && hashFiles('package.json') != ''
+        run: |
+          set -uo pipefail
+          run_lines() {   # $1: 1 = the `setup: ` lines, 0 = the checks
+            while IFS= read -r line || [ -n "$line" ]; do
+              line="${line#"${line%%[![:space:]]*}"}"
+              case "$line" in ''|'#'*) continue ;; esac
+              case "$line" in
+                'setup: '*) [ "$1" = 1 ] || continue; cmd="${line#setup: }" ;;
+                *) [ "$1" = 0 ] || continue; cmd="$line" ;;
+              esac
+              echo "::group::$cmd"
+              bash -c "$cmd" < /dev/null || { echo "::endgroup::"; echo "::error::.ci-local failed: $cmd"; exit 1; }
+              echo "::endgroup::"
+            done < .ci-local
+          }
+          run_lines 1
+          run_lines 0
+      - name: Build
+        if: hashFiles('package.json') != ''
+        run: npm run build --if-present

@@ -1,0 +1,23 @@
+{
+  "_comment": "Home PC config for bambu-s1-link. Copy to home.local.json next to this file and fill in token (or tokenFile). See docs/setup.md.",
+  "token": "",
+  "tokenFile": "",
+  "listenAddress": "auto",
+  "listenPort": 47321,
+  "allowNonTailscale": false,
+  "heartbeatTimeoutSec": 60,
+  "usbipPath": "C:\\Program Files\\USBip\\usbip.exe",
+  "scannerVidPid": "",
+  "appPath": "",
+  "appArgs": "",
+  "appProcessName": "",
+  "launchApp": true,
+  "closeAppOnDetach": false,
+  "testMode": false,
+  "testAppPath": "microsoft.windows.camera:",
+  "testAppProcessName": "WindowsCamera",
+  "sunshineServiceName": "SunshineService",
+  "keepSunshineRunning": true,
+  "stateFile": "",
+  "logFile": ""
+}

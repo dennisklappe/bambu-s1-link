@@ -1,0 +1,7 @@
+# The checks of this repo, one shell command per line from the repo root, run before every push and by the CI
+# workflow. A `setup: ` line is preparation and runs first. The tools (PowerShell 7, ShellCheck, Pester,
+# PSScriptAnalyzer) are pinned and checksummed in scripts/ensure-tools.sh.
+setup: test -d node_modules || npm ci
+setup: bash scripts/ensure-tools.sh
+npm run typecheck
+npm test

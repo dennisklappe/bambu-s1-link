@@ -1,0 +1,5 @@
+node_modules/
+*.local.json
+*.local.conf
+token.txt
+results/

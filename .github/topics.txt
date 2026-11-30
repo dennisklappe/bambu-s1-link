@@ -1,0 +1,17 @@
+# GitHub topics for this repo. Apply when the repo goes public:
+#   gh repo edit dennisklappe/bambu-s1-link --add-topic "$(grep -v '^#' .github/topics.txt | paste -sd,)"
+3d-scanning
+usbip
+usb-over-ip
+tailscale
+sunshine
+moonlight
+remote-scanning
+windows
+powershell
+3d-scanner
+remote-usb
+usb-over-network
+linux
+wireguard
+game-streaming
