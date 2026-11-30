@@ -319,6 +319,9 @@ Describe 'Home service script' {
         $old = $env:ProgramData
         $env:ProgramData = $dir
         try {
+            # Windows PowerShell 5.1 turns redirected stderr of a native command into error records, which
+            # throw under the 'Stop' preference of scripts/test.ps1. Only the exit code and the log matter here.
+            $ErrorActionPreference = 'Continue'
             & (Get-Process -Id $PID).Path -NoProfile -NonInteractive -File (Join-Path $script:Root 'src/home/S1Link-Home.ps1') -ConfigPath $cfg *> $null
             $LASTEXITCODE | Should -Not -Be 0
         } finally { $env:ProgramData = $old }

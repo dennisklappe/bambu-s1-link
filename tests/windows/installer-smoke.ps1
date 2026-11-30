@@ -10,6 +10,9 @@ function Check([string]$Name, [bool]$Ok) {
 }
 function Invoke-Script([string]$File, [string[]]$Arguments = @(), [string]$StdIn) {
     $psArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $File) + $Arguments
+    # Windows PowerShell 5.1 turns the child's stderr (2>&1) into error records that throw under 'Stop':
+    # show them and judge by the exit code instead.
+    $ErrorActionPreference = 'Continue'
     if ($PSBoundParameters.ContainsKey('StdIn')) { $out = $StdIn | & powershell.exe @psArgs 2>&1 } else { $out = & powershell.exe @psArgs 2>&1 }
     $script:lastExit = $LASTEXITCODE
     $out | ForEach-Object { Write-Host "    $_" }
@@ -34,7 +37,8 @@ Check 'service task starts S1Link-Home.ps1' ($task -and $task.Actions[0].Argumen
 Check 'tray task registered' ($null -ne (Get-ScheduledTask -TaskName 'bambu-s1-link home tray' -ErrorAction SilentlyContinue))
 $fw = Get-NetFirewallRule -DisplayName 'bambu-s1-link home' -ErrorAction SilentlyContinue
 Check 'firewall rule present' ($null -ne $fw)
-Check 'firewall rule only from Tailscale addresses' ($fw -and (($fw | Get-NetFirewallAddressFilter).RemoteAddress -eq '100.64.0.0/10'))
+# Windows reads 100.64.0.0/10 back in mask notation.
+Check 'firewall rule only from Tailscale addresses' ($fw -and (@('100.64.0.0/10', '100.64.0.0/255.192.0.0') -contains ($fw | Get-NetFirewallAddressFilter).RemoteAddress))
 Check 'firewall rule on the signal port' ($fw -and (($fw | Get-NetFirewallPortFilter).LocalPort -eq '47321'))
 
 Write-Host '== home installer, second run'
