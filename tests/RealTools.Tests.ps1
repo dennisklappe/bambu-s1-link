@@ -46,7 +46,8 @@ Describe 'usbipd-win, the real tool' -Skip:(-not $script:HasUsbipd) {
             (Get-S1ForeignUsbipdRules).Count | Should -Be 0
             $ours = Get-NetFirewallRule -DisplayName (Get-S1UsbipdFirewallName)
             "$($ours.Enabled)" | Should -Be 'True'
-            ($ours | Get-NetFirewallAddressFilter).RemoteAddress | Should -Be '100.64.0.0/10'
+            # Windows stores the prefix as a mask: 100.64.0.0/10 reads back as 100.64.0.0/255.192.0.0.
+            ($ours | Get-NetFirewallAddressFilter).RemoteAddress | Should -BeIn @('100.64.0.0/10', '100.64.0.0/255.192.0.0')
             ($ours | Get-NetFirewallPortFilter).LocalPort | Should -Be '3240'
             # A second run changes nothing and does not forget what the first one disabled.
             $again = Set-S1UsbipdFirewall -StateFile $stateFile
