@@ -20,7 +20,8 @@ Describe 'usbipd-win, the real tool' -Skip:(-not $script:HasUsbipd) {
         $r = Invoke-S1Native -Path 'usbipd' -Arguments @('state')
         $r.ExitCode | Should -Be 0 -Because $r.Output
         $r.Output | Should -Match '"Devices"'
-        $devices = @(ConvertFrom-S1UsbipdState -Json $r.Output)
+        # These functions return their array whole (return , @(...)); @() around the call would nest it.
+        $devices = ConvertFrom-S1UsbipdState -Json $r.Output
         Write-Host "usbipd state lists $($devices.Count) device(s)"
         foreach ($d in $devices) { Test-S1BusId $d.BusId | Should -BeTrue -Because "bus id '$($d.BusId)'" }
     }
@@ -35,26 +36,27 @@ Describe 'usbipd-win, the real tool' -Skip:(-not $script:HasUsbipd) {
         $r.Output | Should -Not -Match 'Unrecognized|Unknown option|was not expected'
     }
     It 'the installer made a firewall rule that the laptop installer finds, disables and restores' {
-        $before = @(Get-S1ForeignUsbipdRules)
+        $before = Get-S1ForeignUsbipdRules
+        Write-Host "usbipd firewall rules: $(($before | ForEach-Object { $_.DisplayName }) -join ', ')"
         $before.Count | Should -BeGreaterThan 0 -Because 'usbipd-win adds a rule named usbipd'
         $stateFile = Join-Path ([IO.Path]::GetTempPath()) ("s1fw-" + [guid]::NewGuid() + '.json')
         try {
-            $off = @(Set-S1UsbipdFirewall -StateFile $stateFile)
+            $off = Set-S1UsbipdFirewall -StateFile $stateFile
             $off.Count | Should -Be $before.Count
-            @(Get-S1ForeignUsbipdRules).Count | Should -Be 0
+            (Get-S1ForeignUsbipdRules).Count | Should -Be 0
             $ours = Get-NetFirewallRule -DisplayName (Get-S1UsbipdFirewallName)
             "$($ours.Enabled)" | Should -Be 'True'
             ($ours | Get-NetFirewallAddressFilter).RemoteAddress | Should -Be '100.64.0.0/10'
             ($ours | Get-NetFirewallPortFilter).LocalPort | Should -Be '3240'
             # A second run changes nothing and does not forget what the first one disabled.
-            $again = @(Set-S1UsbipdFirewall -StateFile $stateFile)
+            $again = Set-S1UsbipdFirewall -StateFile $stateFile
             $again.Count | Should -Be $before.Count
             @(Get-NetFirewallRule -DisplayName (Get-S1UsbipdFirewallName)).Count | Should -Be 1
         } finally {
-            $back = @(Restore-S1UsbipdFirewall -StateFile $stateFile)
+            $back = Restore-S1UsbipdFirewall -StateFile $stateFile
         }
         $back.Count | Should -Be $before.Count
-        @(Get-S1ForeignUsbipdRules).Count | Should -Be $before.Count
+        (Get-S1ForeignUsbipdRules).Count | Should -Be $before.Count
         @(Get-NetFirewallRule -DisplayName (Get-S1UsbipdFirewallName) -ErrorAction SilentlyContinue).Count | Should -Be 0
     }
 }

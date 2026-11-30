@@ -247,7 +247,9 @@ function Set-S1UsbipdFirewall {
     $disabled = New-Object System.Collections.ArrayList
     $previous = @()
     if (Test-Path -LiteralPath $StateFile) {
-        try { $previous = @(Get-Content -LiteralPath $StateFile -Raw | ConvertFrom-Json) } catch { $previous = @() }
+        # Assign first, then @(): Windows PowerShell 5.1 emits a JSON array as one object, so
+        # @(... | ConvertFrom-Json) would nest it and [string] would join every name into one.
+        try { $parsed = Get-Content -LiteralPath $StateFile -Raw | ConvertFrom-Json; $previous = @($parsed) } catch { $previous = @() }
     }
     foreach ($n in $previous) { [void]$disabled.Add([string]$n) }
     foreach ($r in (Get-S1ForeignUsbipdRules)) {
@@ -263,7 +265,7 @@ function Restore-S1UsbipdFirewall {
     param([Parameter(Mandatory)][string]$StateFile)
     $names = @()
     if (Test-Path -LiteralPath $StateFile) {
-        try { $names = @(Get-Content -LiteralPath $StateFile -Raw | ConvertFrom-Json) } catch { $names = @() }
+        try { $parsed = Get-Content -LiteralPath $StateFile -Raw | ConvertFrom-Json; $names = @($parsed) } catch { $names = @() }
     }
     $done = New-Object System.Collections.ArrayList
     foreach ($n in $names) {
