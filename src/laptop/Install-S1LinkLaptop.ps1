@@ -13,17 +13,21 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$ConfigPath = (Join-Path $PSScriptRoot '..\..\config\laptop.local.json'),
+    [string]$ConfigPath = '',
     [switch]$NoShortcuts,
     [switch]$RestoreFirewall,
     [switch]$Uninstall
 )
 
 Set-StrictMode -Version 2.0
+# Windows PowerShell 5.1 can leave $PSScriptRoot empty (seen in parameter defaults with stdin redirected),
+# so the defaults are filled in here, with the script's own path as the fallback.
+$here = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Definition }
+if (-not $ConfigPath) { $ConfigPath = Join-Path $here '..\..\config\laptop.local.json' }
 $ErrorActionPreference = 'Stop'
 
-Import-Module (Join-Path $PSScriptRoot '..\common\S1Link.psm1') -Force
-Import-Module (Join-Path $PSScriptRoot 'S1Link.Laptop.psm1') -Force
+Import-Module (Join-Path $here '..\common\S1Link.psm1') -Force
+Import-Module (Join-Path $here 'S1Link.Laptop.psm1') -Force
 
 function Test-IsAdmin {
     $principal = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
@@ -33,7 +37,7 @@ $fwState = Join-Path (Get-S1DataDir) 'usbipd-firewall-disabled.json'
 
 if ($RestoreFirewall -or $Uninstall) {
     if (-not (Test-IsAdmin)) { Write-Host 'Run this in an administrator PowerShell to change the firewall.' -ForegroundColor Red; exit 1 }
-    $back = @(Restore-S1UsbipdFirewall -StateFile $fwState)
+    $back = Restore-S1UsbipdFirewall -StateFile $fwState   # returns its array whole; @() would nest it
     Write-Host 'Removed the rule "bambu-s1-link usbipd (Tailscale only)".'
     foreach ($n in $back) { Write-Host "Re-enabled firewall rule $n" }
     if ($Uninstall) {
@@ -46,7 +50,7 @@ if ($RestoreFirewall -or $Uninstall) {
     exit 0
 }
 
-$repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+$repo = (Resolve-Path (Join-Path $here '..\..')).Path
 $example = Join-Path $repo 'config\laptop.example.json'
 
 # 1. Config
@@ -91,7 +95,7 @@ else { Write-Host 'MISSING  Moonlight. Install: winget install MoonlightGameStre
 # 3. Firewall: USB/IP has no login, so only Tailscale may reach tcp 3240.
 if (Test-IsAdmin) {
     try {
-        $off = @(Set-S1UsbipdFirewall -StateFile $fwState)
+        $off = Set-S1UsbipdFirewall -StateFile $fwState   # returns its array whole; @() would nest it
         Write-Host 'OK       Firewall: tcp 3240 (usbipd) is open to Tailscale (100.64.0.0/10) only.'
         foreach ($n in $off) { Write-Host "         Disabled the broader rule $n. Undo: Install-S1LinkLaptop.ps1 -RestoreFirewall" }
     } catch {

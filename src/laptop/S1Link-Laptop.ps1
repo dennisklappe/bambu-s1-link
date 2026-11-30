@@ -18,7 +18,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$ConfigPath = (Join-Path $PSScriptRoot '..\..\config\laptop.local.json'),
+    [string]$ConfigPath = '',
     [string]$VidPid,
     [string]$BusId,
     [switch]$NoMoonlight,
@@ -26,10 +26,14 @@ param(
 )
 
 Set-StrictMode -Version 2.0
+# Windows PowerShell 5.1 can leave $PSScriptRoot empty (seen in parameter defaults with stdin redirected),
+# so the defaults are filled in here, with the script's own path as the fallback.
+$here = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Definition }
+if (-not $ConfigPath) { $ConfigPath = Join-Path $here '..\..\config\laptop.local.json' }
 $ErrorActionPreference = 'Stop'
 
-Import-Module (Join-Path $PSScriptRoot '..\common\S1Link.psm1') -Force
-Import-Module (Join-Path $PSScriptRoot 'S1Link.Laptop.psm1') -Force
+Import-Module (Join-Path $here '..\common\S1Link.psm1') -Force
+Import-Module (Join-Path $here 'S1Link.Laptop.psm1') -Force
 
 $isWindows5or7 = ([Environment]::OSVersion.Platform -eq 'Win32NT')
 

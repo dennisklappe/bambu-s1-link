@@ -2,13 +2,17 @@
 # laptop asks, starts the scanner app and keeps Sunshine running. Protocol: docs/protocol.md.
 [CmdletBinding()]
 param(
-    [string]$ConfigPath = (Join-Path $PSScriptRoot '..\..\config\home.local.json')
+    [string]$ConfigPath = ''
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2.0
+# Windows PowerShell 5.1 can leave $PSScriptRoot empty (seen in parameter defaults with stdin redirected),
+# so the defaults are filled in here, with the script's own path as the fallback.
+$here = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Definition }
+if (-not $ConfigPath) { $ConfigPath = Join-Path $here '..\..\config\home.local.json' }
 
-Import-Module (Join-Path $PSScriptRoot '..\common\S1Link.psm1') -Force
-Import-Module (Join-Path $PSScriptRoot 'S1Link.Home.psm1') -Force
+Import-Module (Join-Path $here '..\common\S1Link.psm1') -Force
+Import-Module (Join-Path $here 'S1Link.Home.psm1') -Force
 
 $dataDir = Get-S1DataDir
 try { $cfg = Read-S1Config -Path $ConfigPath -Role Home } catch {

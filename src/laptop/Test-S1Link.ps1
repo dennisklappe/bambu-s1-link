@@ -12,16 +12,21 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$ConfigPath = (Join-Path $PSScriptRoot '..\..\config\laptop.local.json'),
+    [string]$ConfigPath = '',
     [double]$Minutes = 5,
     [int]$IntervalMs = 1000,
-    [string]$OutDir = (Join-Path $PSScriptRoot '..\..\results')
+    [string]$OutDir = ''
 )
 
 Set-StrictMode -Version 2.0
+# Windows PowerShell 5.1 can leave $PSScriptRoot empty (seen in parameter defaults with stdin redirected),
+# so the defaults are filled in here, with the script's own path as the fallback.
+$here = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Definition }
+if (-not $ConfigPath) { $ConfigPath = Join-Path $here '..\..\config\laptop.local.json' }
+if (-not $OutDir) { $OutDir = Join-Path $here '..\..\results' }
 $ErrorActionPreference = 'Stop'
-Import-Module (Join-Path $PSScriptRoot '..\common\S1Link.psm1') -Force
-Import-Module (Join-Path $PSScriptRoot 'S1Link.Laptop.psm1') -Force
+Import-Module (Join-Path $here '..\common\S1Link.psm1') -Force
+Import-Module (Join-Path $here 'S1Link.Laptop.psm1') -Force
 
 if ($Minutes -le 0) { Write-Host '-Minutes must be more than 0.' -ForegroundColor Red; exit 2 }
 if ($IntervalMs -lt 10) { Write-Host '-IntervalMs must be 10 or more.' -ForegroundColor Red; exit 2 }
