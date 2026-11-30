@@ -13,6 +13,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/dennisklappe/bambu-s1-link/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/dennisklappe/bambu-s1-link/ci.yml?branch=main&label=CI&style=flat-square"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-2f81f7?style=flat-square"></a>
   <img alt="Laptop: Windows or Linux" src="https://img.shields.io/badge/laptop-Windows%20%7C%20Linux-5cc8e0?style=flat-square">
   <img alt="Home PC: Windows" src="https://img.shields.io/badge/home%20PC-Windows-5cc8e0?style=flat-square">
